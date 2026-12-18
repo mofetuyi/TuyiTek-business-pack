@@ -43,6 +43,23 @@ function showToast(msg) {
 const CACHE_KEY = 'tuyitek_bp_cache_v1';
 const QUEUE_KEY = 'tuyitek_bp_offline_queue_v1';
 const LANG_KEY = 'tuyitek_bp_voice_lang';
+const TOKEN_KEY = 'tuyitek_bp_token';
+const USER_KEY = 'tuyitek_bp_user';
+
+function getAuthHeaders() {
+  const token = localStorage.getItem(TOKEN_KEY);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function showAuthScreen(show) {
+  const el = document.getElementById('auth-screen');
+  if (el) el.style.display = show ? 'flex' : 'none';
+  const logoutBtn = document.getElementById('logout-btn');
+  const userBadge = document.getElementById('user-badge');
+  const user = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+  if (logoutBtn) logoutBtn.style.display = !show && user ? 'inline-flex' : 'none';
+  if (userBadge) userBadge.textContent = user ? `${user.name} (${user.email})` : '';
+}
 
 const VOICE_LANG_MAP = {
   'en-NG': 'en-NG',
@@ -91,8 +108,8 @@ async function flushOfflineQueue() {
 async function api(path, options = {}) {
   try {
     const res = await fetch(path, {
-      headers: { 'Content-Type': 'application/json' },
-      ...options
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders(), ...(options.headers || {}) }
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
@@ -828,6 +845,97 @@ document.addEventListener('DOMContentLoaded', () => {
       switchTab('summary');
       showToast('Admin Panel locked.');
     });
+  }
+
+  // Auth UI wiring (Create Account / Sign In / Sign Out)
+  const suTab = document.getElementById('auth-tab-signup');
+  const liTab = document.getElementById('auth-tab-login');
+  const suForm = document.getElementById('auth-signup-form');
+  const liForm = document.getElementById('auth-login-form');
+  const authErr = document.getElementById('auth-error');
+  const authSub = document.getElementById('auth-subtitle');
+
+  if (suTab && liTab) {
+    suTab.addEventListener('click', () => {
+      suTab.classList.add('active'); liTab.classList.remove('active');
+      suForm.style.display = 'grid'; liForm.style.display = 'none';
+      authSub.textContent = 'Create your business account to get started';
+      authErr.textContent = '';
+    });
+    liTab.addEventListener('click', () => {
+      liTab.classList.add('active'); suTab.classList.remove('active');
+      liForm.style.display = 'grid'; suForm.style.display = 'none';
+      authSub.textContent = 'Sign in to your TuyiTek Business Pack account';
+      authErr.textContent = '';
+    });
+  }
+
+  if (suForm) {
+    suForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authErr.textContent = '';
+      try {
+        const res = await api('/api/auth/signup', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('su-name').value,
+            businessName: document.getElementById('su-biz').value,
+            email: document.getElementById('su-email').value,
+            password: document.getElementById('su-password').value
+          })
+        });
+        if (res.token) {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+          showAuthScreen(false);
+          await refreshAll();
+          showToast(`Welcome, ${res.user.name}!`);
+        }
+      } catch (err) {
+        authErr.textContent = err.message;
+      }
+    });
+  }
+
+  if (liForm) {
+    liForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authErr.textContent = '';
+      try {
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('li-email').value,
+            password: document.getElementById('li-password').value
+          })
+        });
+        if (res.token) {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+          showAuthScreen(false);
+          await refreshAll();
+          showToast(`Welcome back, ${res.user.name}!`);
+        }
+      } catch (err) {
+        authErr.textContent = err.message;
+      }
+    });
+  }
+
+  const logoutBtn = document.getElementById('logout-btn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      showAuthScreen(true);
+    });
+  }
+
+  if (!localStorage.getItem(TOKEN_KEY)) {
+    showAuthScreen(true);
+  } else {
+    showAuthScreen(false);
   }
 
   refreshAll().catch((err) => showToast(`Failed to load app: ${err.message}`));

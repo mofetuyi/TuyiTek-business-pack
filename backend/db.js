@@ -47,7 +47,9 @@ function getDefaultData() {
     jobs: [],
     debts: [],
     webhooks: [],
-    webhookLogs: []
+    webhookLogs: [],
+    users: [],
+    sessions: {}
   };
 }
 

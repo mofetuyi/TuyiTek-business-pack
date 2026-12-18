@@ -6,6 +6,7 @@ const { readDb, writeDb, genId, formatNgPhone, todayStr } = require('./backend/d
 const { computeSummary } = require('./backend/summary');
 const { deliverWebhook, emitEvent } = require('./backend/webhooks');
 const { runBackup, buildSheetCsv, listBackups, startNightlyScheduler } = require('./backend/backup');
+const { getSessionUser, createAccount, loginAccount, logoutSession } = require('./backend/auth');
 
 const PORT = process.env.PORT || 3050;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -26,7 +27,7 @@ function sendJson(res, status, data) {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
   });
   res.end(payload);
 }
@@ -80,12 +81,37 @@ async function handleApi(req, res, urlObj) {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization'
     });
     return res.end();
   }
 
   try {
+    // Auth (Account Creation & Sign In)
+    if (pathname === '/api/auth/me' && method === 'GET') {
+      const user = getSessionUser(req);
+      return sendJson(res, 200, { user });
+    }
+
+    if (pathname === '/api/auth/signup' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = createAccount(body);
+      if (result.error) return sendJson(res, 400, { error: result.error });
+      return sendJson(res, 201, result);
+    }
+
+    if (pathname === '/api/auth/login' && method === 'POST') {
+      const body = await parseBody(req);
+      const result = loginAccount(body);
+      if (result.error) return sendJson(res, 401, { error: result.error });
+      return sendJson(res, 200, result);
+    }
+
+    if (pathname === '/api/auth/logout' && method === 'POST') {
+      logoutSession(req);
+      return sendJson(res, 200, { ok: true });
+    }
+
     // Backups (Nightly Google Sheet + Local Snapshots)
     if (pathname === '/api/backup/status' && method === 'GET') {
       const db = readDb();

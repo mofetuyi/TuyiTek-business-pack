@@ -12,6 +12,34 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <!-- Auth Overlay (Create Account / Sign In) -->
+  <div id="auth-screen" style="position:fixed;inset:0;background:linear-gradient(135deg,#0d9488 0%,#0284c7 100%);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000;">
+    <div class="card" style="width:100%;max-width:420px;border-left:none;padding:28px;">
+      <div style="text-align:center;margin-bottom:18px;">
+        <div class="brand-logo" style="margin:0 auto 10px;background:linear-gradient(135deg,#0d9488,#0284c7);color:#fff;">T</div>
+        <h2 style="margin:0;font-size:22px;font-weight:800;">TuyiTek Business Pack</h2>
+        <p id="auth-subtitle" class="help-text" style="margin-top:4px;">Create your business account to get started</p>
+      </div>
+      <div class="segmented" style="width:100%;margin-bottom:16px;display:flex;">
+        <button id="auth-tab-signup" type="button" class="seg-btn active" style="flex:1;">Create Account</button>
+        <button id="auth-tab-login" type="button" class="seg-btn" style="flex:1;">Sign In</button>
+      </div>
+      <form id="auth-signup-form" class="form-grid" style="grid-template-columns:1fr;">
+        <label>Full Name *<input id="su-name" type="text" placeholder="Your full name" required /></label>
+        <label>Business Name<input id="su-biz" type="text" placeholder="e.g. Amina Fashion House" /></label>
+        <label>Email Address *<input id="su-email" type="email" placeholder="you@example.com" required /></label>
+        <label>Password * (min 6 characters)<input id="su-password" type="password" minlength="6" placeholder="Create a password" required /></label>
+        <button type="submit" class="btn btn-primary full-width">Create Account</button>
+      </form>
+      <form id="auth-login-form" class="form-grid" style="grid-template-columns:1fr;display:none;">
+        <label>Email Address *<input id="li-email" type="email" placeholder="you@example.com" required /></label>
+        <label>Password *<input id="li-password" type="password" placeholder="Enter your password" required /></label>
+        <button type="submit" class="btn btn-primary full-width">Sign In</button>
+      </form>
+      <p id="auth-error" style="color:#dc2626;font-size:13px;font-weight:700;margin:10px 0 0;text-align:center;"></p>
+    </div>
+  </div>
+
   <div class="app-shell">
     <!-- Sidebar (Desktop) -->
     <aside class="sidebar">
@@ -51,8 +79,9 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div id="biz-badge" class="biz-badge">TuyiTek Workshop</div>
-        <div class="powered-by">Voice Ledger + Job Booking</div>
+        <div id="biz-badge" class="biz-badge">TuyiTek Business Pack</div>
+        <div id="user-badge" class="powered-by"></div>
+        <button id="logout-btn" type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;width:100%;display:none;">Sign Out</button>
       </div>
     </aside>
 
