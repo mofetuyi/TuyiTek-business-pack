@@ -40,13 +40,13 @@
           <span class="nav-icon">🤝</span>
           <span>Debts</span>
         </button>
-        <button class="nav-btn" data-tab="webhooks">
-          <span class="nav-icon">⚡</span>
-          <span>Webhooks</span>
-        </button>
         <button class="nav-btn" data-tab="settings">
           <span class="nav-icon">⚙️</span>
           <span>Settings</span>
+        </button>
+        <button id="admin-nav-btn" class="nav-btn" data-tab="webhooks" style="display:none;">
+          <span class="nav-icon">🔐</span>
+          <span>Admin Panel</span>
         </button>
       </nav>
 
@@ -89,7 +89,6 @@
           </div>
           <div class="toolbar-right">
             <button id="copy-summary-btn" class="btn btn-secondary">📋 Copy for WhatsApp</button>
-            <button id="dispatch-summary-btn" class="btn btn-orange">⚡ Send to Webhooks</button>
           </div>
         </div>
 
@@ -268,9 +267,59 @@
         </div>
       </section>
 
-      <!-- TAB: WEBHOOKS -->
+      <!-- TAB: SECRET ADMIN PANEL (Webhooks, Backup URL & Developer Tools) -->
       <section id="tab-webhooks" class="tab-panel">
+        <div class="card accent-purple" style="margin-bottom:16px;">
+          <div class="card-header">
+            <h2>🔐 Admin Developer Controls</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="dispatch-summary-btn" class="btn btn-orange btn-sm">⚡ Send Summary to Webhooks</button>
+              <button id="lock-admin-btn" class="btn btn-secondary btn-sm">Lock Panel</button>
+            </div>
+          </div>
+          <p class="help-text">Hidden admin workspace for outgoing webhooks, Zapier/n8n/Make automation, and Google Sheet backup endpoint configuration.</p>
+        </div>
+
         <div class="grid-2">
+          <div class="card accent-purple">
+            <div class="card-header">
+              <h2>Nightly Google Sheet Backup</h2>
+              <span id="backup-status-pill" class="pill pill-orange">Off</span>
+            </div>
+            <p class="help-text">
+              Saves a nightly backup and posts Transactions, Jobs, and Debts to your Google Sheet Apps Script or webhook URL.
+            </p>
+            <form id="backup-form" class="form-grid">
+              <label class="full-width">
+                Google Sheet Webhook / Apps Script URL
+                <input id="bk-url" type="url" placeholder="https://script.google.com/macros/s/..." />
+              </label>
+              <label>
+                Nightly Time (24h)
+                <input id="bk-time" type="time" value="23:00" />
+              </label>
+              <label class="check-item" style="align-self:end;margin-bottom:4px;">
+                <input id="bk-enabled" type="checkbox" /> Enable Nightly Backup
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Save Backup Schedule</button>
+            </form>
+            <div class="list-item-actions" style="margin-top:12px;">
+              <button id="run-backup-btn" type="button" class="btn btn-orange btn-sm">Run Backup Now</button>
+              <a class="btn btn-secondary btn-sm" href="/api/backup/csv?sheet=all" target="_blank" rel="noopener">Download Sheet CSV</a>
+            </div>
+            <div id="backup-last-run" class="help-text" style="margin-top:10px;">No backups run yet.</div>
+          </div>
+
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Configured Webhooks</h2>
+              <span id="wh-count-pill" class="pill">0 active</span>
+            </div>
+            <div id="webhooks-list" class="item-list"></div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-16">
           <div class="card accent-purple">
             <div class="card-header">
               <h2>Add Webhook Endpoint</h2>
@@ -308,79 +357,43 @@
             </form>
           </div>
 
-          <div class="card accent-teal">
+          <div class="card accent-orange">
             <div class="card-header">
-              <h2>Configured Webhooks</h2>
-              <span id="wh-count-pill" class="pill">0 active</span>
+              <h2>Recent Webhook Delivery Log</h2>
+              <button id="clear-logs-btn" class="btn btn-secondary btn-sm">Clear Logs</button>
             </div>
-            <div id="webhooks-list" class="item-list"></div>
+            <div id="webhook-logs" class="log-list"></div>
           </div>
-        </div>
-
-        <div class="card accent-orange mt-16">
-          <div class="card-header">
-            <h2>Recent Webhook Delivery Log</h2>
-            <button id="clear-logs-btn" class="btn btn-secondary btn-sm">Clear Logs</button>
-          </div>
-          <div id="webhook-logs" class="log-list"></div>
         </div>
       </section>
 
       <!-- TAB: SETTINGS -->
       <section id="tab-settings" class="tab-panel">
-        <div class="grid-2">
-          <div class="card accent-teal">
-            <div class="card-header">
-              <h2>Business Settings</h2>
-            </div>
-            <form id="settings-form" class="form-grid">
-              <label class="full-width">
-                Business Name
-                <input id="set-biz-name" type="text" required />
-              </label>
-              <label>
-                Currency Symbol
-                <input id="set-currency-sym" type="text" maxlength="4" value="₦" required />
-              </label>
-              <label>
-                Default Worker Phone
-                <input id="set-worker-phone" type="tel" />
-              </label>
-              <label class="full-width">
-                Owner / Notify Email
-                <input id="set-owner-email" type="email" />
-              </label>
-              <button type="submit" class="btn btn-primary full-width">Save Settings</button>
-            </form>
+        <div class="card accent-teal max-w-600">
+          <div class="card-header">
+            <h2>Business Settings</h2>
           </div>
-
-          <div class="card accent-purple">
-            <div class="card-header">
-              <h2>Nightly Google Sheet Backup</h2>
-              <span id="backup-status-pill" class="pill pill-orange">Off</span>
-            </div>
-            <p class="help-text">
-              Automatically saves a local JSON snapshot and posts all Transactions, Jobs, and Debts to your Google Sheet Apps Script or webhook URL every night.
-            </p>
-            <form id="backup-form" class="form-grid">
-              <label class="full-width">
-                Google Sheet Webhook / Apps Script URL
-                <input id="bk-url" type="url" placeholder="https://script.google.com/macros/s/..." />
-              </label>
-              <label>
-                Nightly Time (24h)
-                <input id="bk-time" type="time" value="23:00" />
-              </label>
-              <label class="check-item" style="align-self:end;margin-bottom:4px;">
-                <input id="bk-enabled" type="checkbox" /> Enable Nightly Backup
-              </label>
-              <button type="submit" class="btn btn-primary full-width">Save Backup Schedule</button>
-            </form>
-            <div class="list-item-actions" style="margin-top:12px;">
-              <button id="run-backup-btn" type="button" class="btn btn-orange btn-sm">Run Backup Now</button>
-              <a class="btn btn-secondary btn-sm" href="/api/backup/csv?sheet=all" target="_blank" rel="noopener">Download Sheet CSV</a>
-            </div>
-            <div id="backup-last-run" class="help-text" style="margin-top:10px;">No backups run yet.</div>
+          <form id="settings-form" class="form-grid">
+            <label class="full-width">
+              Business Name
+              <input id="set-biz-name" type="text" required />
+            </label>
+            <label>
+              Currency Symbol
+              <input id="set-currency-sym" type="text" maxlength="4" value="₦" required />
+            </label>
+            <label>
+              Default Worker Phone
+              <input id="set-worker-phone" type="tel" />
+            </label>
+            <label class="full-width">
+              Owner / Notify Email
+              <input id="set-owner-email" type="email" />
+            </label>
+            <button type="submit" class="btn btn-primary full-width">Save Settings</button>
+          </form>
+          <div class="list-item-actions" style="margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
+            <a class="btn btn-secondary btn-sm" href="/api/backup/csv?sheet=all" target="_blank" rel="noopener">Export All Data (CSV)</a>
           </div>
         </div>
       </section>
@@ -393,7 +406,7 @@
     <button class="nav-btn" data-tab="ledger"><span>🎙️</span><small>Ledger</small></button>
     <button class="nav-btn" data-tab="jobs"><span>🛠️</span><small>Jobs</small></button>
     <button class="nav-btn" data-tab="debts"><span>🤝</span><small>Debts</small></button>
-    <button class="nav-btn" data-tab="webhooks"><span>⚡</span><small>Hooks</small></button>
+    <button class="nav-btn" data-tab="settings"><span>⚙️</span><small>Settings</small></button>
   </nav>
 
   <script src="js/app.js"></script>

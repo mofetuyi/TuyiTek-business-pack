@@ -15,7 +15,7 @@ const TAB_META = {
   ledger: ['Voice Ledger', 'Record sales and expenses by voice or quick entry'],
   jobs: ['Job Booking', 'Book customer jobs, track due dates, and record payments straight to your ledger'],
   debts: ['Debts', 'Track who owes you and who you owe with quick WhatsApp reminders'],
-  webhooks: ['Webhooks & Automation', 'Connect Zapier, n8n, Make, or any custom URL to automate your business'],
+  webhooks: ['Admin Panel', 'Hidden developer workspace for webhooks, automation, and nightly backup settings'],
   settings: ['Settings', 'Update your business name, currency symbol, and default contact info']
 };
 
@@ -786,6 +786,49 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
+
+  // Secret Admin Panel unlock (Ctrl+Shift+A or triple-click brand logo)
+  const ADMIN_PASS = 'tuyitek-admin';
+  const adminNavBtn = document.getElementById('admin-nav-btn');
+  function unlockAdmin() {
+    const code = window.prompt('Enter Admin Passcode:');
+    if (code === ADMIN_PASS) {
+      if (adminNavBtn) adminNavBtn.style.display = 'flex';
+      switchTab('webhooks');
+      showToast('Secret Admin Panel unlocked.');
+    } else if (code !== null) {
+      showToast('Incorrect passcode.');
+    }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+      e.preventDefault();
+      unlockAdmin();
+    }
+  });
+  let logoClicks = 0;
+  let logoTimer = null;
+  const brandEl = document.querySelector('.brand');
+  if (brandEl) {
+    brandEl.style.cursor = 'pointer';
+    brandEl.addEventListener('click', () => {
+      logoClicks++;
+      clearTimeout(logoTimer);
+      logoTimer = setTimeout(() => { logoClicks = 0; }, 700);
+      if (logoClicks >= 3) {
+        logoClicks = 0;
+        unlockAdmin();
+      }
+    });
+  }
+  const lockAdminBtn = document.getElementById('lock-admin-btn');
+  if (lockAdminBtn) {
+    lockAdminBtn.addEventListener('click', () => {
+      if (adminNavBtn) adminNavBtn.style.display = 'none';
+      switchTab('summary');
+      showToast('Admin Panel locked.');
+    });
+  }
 
   refreshAll().catch((err) => showToast(`Failed to load app: ${err.message}`));
 });
