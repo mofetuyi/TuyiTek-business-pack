@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TuyiTek Business Pack</title>
+  <meta name="theme-color" content="#0d9488" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">T</div>
+        <div>
+          <div class="brand-name">TuyiTek</div>
+          <div class="brand-sub">Business Pack</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-btn active" data-tab="summary">
+          <span class="nav-icon">📊</span>
+          <span>Business Summary</span>
+        </button>
+        <button class="nav-btn" data-tab="ledger">
+          <span class="nav-icon">🎙️</span>
+          <span>Voice Ledger</span>
+        </button>
+        <button class="nav-btn" data-tab="jobs">
+          <span class="nav-icon">🛠️</span>
+          <span>Job Booking</span>
+        </button>
+        <button class="nav-btn" data-tab="debts">
+          <span class="nav-icon">🤝</span>
+          <span>Debts</span>
+        </button>
+        <button class="nav-btn" data-tab="webhooks">
+          <span class="nav-icon">⚡</span>
+          <span>Webhooks</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="biz-badge" class="biz-badge">TuyiTek Workshop</div>
+        <div class="powered-by">Voice Ledger + Job Booking</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="top-header">
+        <div>
+          <h1 id="page-title">Business Summary</h1>
+          <p id="page-subtitle">Daily &amp; weekly snapshot of your sales, expenses, jobs, and debts</p>
+        </div>
+        <div class="header-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="online-status" class="pill pill-green">Online</span>
+          <select id="voice-lang" class="btn-sm" aria-label="Voice language" title="Choose voice language">
+            <option value="en-NG">🇬🇧 English</option>
+            <option value="yo-NG">🇳🇬 Yorùbá</option>
+            <option value="pcm-NG">🗣️ Pidgin</option>
+            <option value="ig-NG">🇳🇬 Igbo</option>
+            <option value="ha-NG">🇳🇬 Hausa</option>
+          </select>
+          <button id="quick-voice-btn" class="btn btn-voice" title="Speak a transaction">
+            🎙️ Quick Voice Log
+          </button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- TAB: BUSINESS SUMMARY -->
+      <section id="tab-summary" class="tab-panel active">
+        <div class="summary-toolbar">
+          <div class="segmented" role="tablist">
+            <button class="seg-btn active" data-period="daily">Daily Summary</button>
+            <button class="seg-btn" data-period="weekly">Weekly Summary (7d)</button>
+          </div>
+          <div class="toolbar-right">
+            <button id="copy-summary-btn" class="btn btn-secondary">📋 Copy for WhatsApp</button>
+            <button id="dispatch-summary-btn" class="btn btn-orange">⚡ Send to Webhooks</button>
+          </div>
+        </div>
+
+        <div id="summary-kpis" class="kpi-grid"></div>
+
+        <div class="grid-2">
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Ready-to-Share Summary</h2>
+              <span id="summary-range-pill" class="pill">Today</span>
+            </div>
+            <pre id="summary-narrative" class="narrative-box">Loading summary...</pre>
+          </div>
+
+          <div class="card accent-purple">
+            <div class="card-header">
+              <h2>Category Breakdown</h2>
+              <span class="pill pill-purple">Income vs Expense</span>
+            </div>
+            <div id="summary-categories" class="category-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: VOICE LEDGER -->
+      <section id="tab-ledger" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Record Transaction</h2>
+              <button id="voice-capture-btn" type="button" class="btn btn-voice-sm">
+                🎤 Speak
+              </button>
+            </div>
+            <p id="voice-status" class="help-text">
+              Try saying: <em>"Income 15000 for Ankara dress"</em> or <em>"Expense 3500 fuel"</em>
+            </p>
+            <form id="ledger-form" class="form-grid">
+              <label>
+                Type
+                <select id="tx-type" required>
+                  <option value="income">Income / Sale</option>
+                  <option value="expense">Expense</option>
+                </select>
+              </label>
+              <label>
+                Amount (₦)
+                <input id="tx-amount" type="number" min="1" step="any" placeholder="e.g. 15000" required />
+              </label>
+              <label>
+                Category
+                <input id="tx-category" type="text" placeholder="Sales, Service, Materials, Fuel..." required />
+              </label>
+              <label>
+                Date
+                <input id="tx-date" type="date" required />
+              </label>
+              <label class="full-width">
+                Description
+                <input id="tx-desc" type="text" placeholder="What was this for?" required />
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Save to Ledger</button>
+            </form>
+          </div>
+
+          <div class="card accent-orange">
+            <div class="card-header">
+              <h2>Recent Ledger Entries</h2>
+              <button id="export-csv-btn" class="btn btn-secondary btn-sm">Export CSV</button>
+            </div>
+            <input id="ledger-search" class="search-input" type="search" placeholder="Search description or category..." />
+            <div id="ledger-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: JOB BOOKING -->
+      <section id="tab-jobs" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-purple">
+            <div class="card-header">
+              <h2>New Job Booking</h2>
+              <button id="voice-job-btn" type="button" class="btn btn-voice-sm" title="Speak job details">🎤 Voice</button>
+            </div>
+            <form id="job-form" class="form-grid">
+              <label>
+                Customer Name *
+                <input id="job-customer" type="text" placeholder="e.g. Amina Bello" required />
+              </label>
+              <label>
+                Customer Phone *
+                <input id="job-customer-phone" type="tel" placeholder="0803 123 4567" required />
+              </label>
+              <label>
+                Worker Phone
+                <input id="job-worker-phone" type="tel" placeholder="Your phone number" />
+              </label>
+              <label>
+                Collection Date *
+                <input id="job-date" type="date" required />
+              </label>
+              <label>
+                Item / Job *
+                <input id="job-item" type="text" placeholder="e.g. Toyota Camry, Ankara gown" required />
+              </label>
+              <label>
+                Price (₦, optional)
+                <input id="job-price" type="number" min="0" step="any" placeholder="e.g. 25000" />
+              </label>
+              <label class="full-width">
+                Job Details
+                <textarea id="job-details" rows="2" placeholder="Measurements, parts, special requests..."></textarea>
+              </label>
+              <button type="submit" class="btn btn-orange full-width">Save Job</button>
+            </form>
+          </div>
+
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Booked Jobs</h2>
+              <span id="jobs-count-pill" class="pill">0 jobs</span>
+            </div>
+            <input id="job-search" class="search-input" type="search" placeholder="Search customer or item..." />
+            <div id="jobs-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: DEBTS -->
+      <section id="tab-debts" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-orange">
+            <div class="card-header">
+              <h2>Track Debt</h2>
+              <button id="voice-debt-btn" type="button" class="btn btn-voice-sm" title="Speak debt details">🎤 Voice</button>
+            </div>
+            <form id="debt-form" class="form-grid">
+              <label>
+                Type
+                <select id="debt-type">
+                  <option value="receivable">Owed to Me (Receivable)</option>
+                  <option value="payable">I Owe (Payable)</option>
+                </select>
+              </label>
+              <label>
+                Amount (₦) *
+                <input id="debt-amount" type="number" min="1" step="any" placeholder="e.g. 15000" required />
+              </label>
+              <label>
+                Person / Customer *
+                <input id="debt-person" type="text" placeholder="e.g. Kemi Yusuf" required />
+              </label>
+              <label>
+                Phone
+                <input id="debt-phone" type="tel" placeholder="0802 222 3344" />
+              </label>
+              <label>
+                Due Date
+                <input id="debt-due" type="date" />
+              </label>
+              <label>
+                Note
+                <input id="debt-note" type="text" placeholder="Balance for custom blouse" />
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Add Debt Record</button>
+            </form>
+          </div>
+
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Open &amp; Settled Debts</h2>
+              <span id="debts-count-pill" class="pill">0 open</span>
+            </div>
+            <div id="debts-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: WEBHOOKS -->
+      <section id="tab-webhooks" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-purple">
+            <div class="card-header">
+              <h2>Add Webhook Endpoint</h2>
+              <span class="pill pill-purple">Zapier · n8n · Make</span>
+            </div>
+            <p class="help-text">
+              Send real-time JSON events from jobs, ledger entries, and daily/weekly summaries to any automation URL.
+            </p>
+            <form id="webhook-form" class="form-grid">
+              <label class="full-width">
+                Endpoint Name *
+                <input id="wh-name" type="text" placeholder="e.g. n8n WhatsApp Summary Bot" required />
+              </label>
+              <label class="full-width">
+                Webhook URL *
+                <input id="wh-url" type="url" placeholder="https://hooks.zapier.com/..." required />
+              </label>
+              <label class="full-width">
+                Signing Secret (optional, HMAC-SHA256)
+                <input id="wh-secret" type="text" placeholder="Sent in X-TuyiTek-Signature header" />
+              </label>
+              <div class="full-width">
+                <div class="label-title">Subscribed Events</div>
+                <div class="checkbox-grid">
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="job.created" checked /> job.created</label>
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="job.status_changed" checked /> job.status_changed</label>
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="job.paid" checked /> job.paid</label>
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="ledger.created" checked /> ledger.created</label>
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="debt.created" /> debt.created</label>
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="summary.daily" checked /> summary.daily</label>
+                  <label class="check-item"><input type="checkbox" name="wh-events" value="summary.weekly" checked /> summary.weekly</label>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary full-width">Save Webhook</button>
+            </form>
+          </div>
+
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Configured Webhooks</h2>
+              <span id="wh-count-pill" class="pill">0 active</span>
+            </div>
+            <div id="webhooks-list" class="item-list"></div>
+          </div>
+        </div>
+
+        <div class="card accent-orange mt-16">
+          <div class="card-header">
+            <h2>Recent Webhook Delivery Log</h2>
+            <button id="clear-logs-btn" class="btn btn-secondary btn-sm">Clear Logs</button>
+          </div>
+          <div id="webhook-logs" class="log-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Business Settings</h2>
+            </div>
+            <form id="settings-form" class="form-grid">
+              <label class="full-width">
+                Business Name
+                <input id="set-biz-name" type="text" required />
+              </label>
+              <label>
+                Currency Symbol
+                <input id="set-currency-sym" type="text" maxlength="4" value="₦" required />
+              </label>
+              <label>
+                Default Worker Phone
+                <input id="set-worker-phone" type="tel" />
+              </label>
+              <label class="full-width">
+                Owner / Notify Email
+                <input id="set-owner-email" type="email" />
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Save Settings</button>
+            </form>
+          </div>
+
+          <div class="card accent-purple">
+            <div class="card-header">
+              <h2>Nightly Google Sheet Backup</h2>
+              <span id="backup-status-pill" class="pill pill-orange">Off</span>
+            </div>
+            <p class="help-text">
+              Automatically saves a local JSON snapshot and posts all Transactions, Jobs, and Debts to your Google Sheet Apps Script or webhook URL every night.
+            </p>
+            <form id="backup-form" class="form-grid">
+              <label class="full-width">
+                Google Sheet Webhook / Apps Script URL
+                <input id="bk-url" type="url" placeholder="https://script.google.com/macros/s/..." />
+              </label>
+              <label>
+                Nightly Time (24h)
+                <input id="bk-time" type="time" value="23:00" />
+              </label>
+              <label class="check-item" style="align-self:end;margin-bottom:4px;">
+                <input id="bk-enabled" type="checkbox" /> Enable Nightly Backup
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Save Backup Schedule</button>
+            </form>
+            <div class="list-item-actions" style="margin-top:12px;">
+              <button id="run-backup-btn" type="button" class="btn btn-orange btn-sm">Run Backup Now</button>
+              <a class="btn btn-secondary btn-sm" href="/api/backup/csv?sheet=all" target="_blank" rel="noopener">Download Sheet CSV</a>
+            </div>
+            <div id="backup-last-run" class="help-text" style="margin-top:10px;">No backups run yet.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="nav-btn active" data-tab="summary"><span>📊</span><small>Summary</small></button>
+    <button class="nav-btn" data-tab="ledger"><span>🎙️</span><small>Ledger</small></button>
+    <button class="nav-btn" data-tab="jobs"><span>🛠️</span><small>Jobs</small></button>
+    <button class="nav-btn" data-tab="debts"><span>🤝</span><small>Debts</small></button>
+    <button class="nav-btn" data-tab="webhooks"><span>⚡</span><small>Hooks</small></button>
+  </nav>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

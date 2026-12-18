@@ -1,0 +1,22 @@
+{
+  "name": "tuyitek-business-pack",
+  "version": "1.0.0",
+  "description": "TuyiTek Business Pack - Unified Voice Ledger, Job Booking, Daily/Weekly Business Summary & Webhook Automation Hub",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "tuyitek",
+    "business-pack",
+    "voice-ledger",
+    "job-booking",
+    "webhooks",
+    "automation"
+  ],
+  "author": "TuyiTek Digital Solutions",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
