@@ -69,6 +69,14 @@
           <span class="nav-icon">🤝</span>
           <span>Debts</span>
         </button>
+        <button class="nav-btn" data-tab="inventory">
+          <span class="nav-icon">📦</span>
+          <span>Inventory</span>
+        </button>
+        <button class="nav-btn" data-tab="invoices">
+          <span class="nav-icon">🧾</span>
+          <span>Invoices</span>
+        </button>
         <button class="nav-btn" data-tab="settings">
           <span class="nav-icon">⚙️</span>
           <span>Settings</span>
@@ -139,6 +147,24 @@
               <span class="pill pill-purple">Income vs Expense</span>
             </div>
             <div id="summary-categories" class="category-list"></div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-16">
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Business Health Score</h2>
+              <span id="health-score-pill" class="pill pill-green">-- / 100</span>
+            </div>
+            <div id="health-score-body" class="help-text">Calculated from profit margin, debt ratio, and job deadlines.</div>
+          </div>
+
+          <div class="card accent-orange">
+            <div class="card-header">
+              <h2>Smart Proactive Alerts</h2>
+              <span id="alerts-count-pill" class="pill pill-orange">0 alerts</span>
+            </div>
+            <div id="smart-alerts-list" class="item-list"></div>
           </div>
         </div>
       </section>
@@ -293,6 +319,108 @@
               <span id="debts-count-pill" class="pill">0 open</span>
             </div>
             <div id="debts-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: INVENTORY -->
+      <section id="tab-inventory" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Add Inventory Item</h2>
+              <span class="pill">Stock Tracker</span>
+            </div>
+            <form id="inventory-form" class="form-grid">
+              <label class="full-width">
+                Item Name *
+                <input id="inv-name" type="text" placeholder="e.g. Ankara fabric (6 yards)" required />
+              </label>
+              <label>
+                SKU / Code
+                <input id="inv-sku" type="text" placeholder="Optional" />
+              </label>
+              <label>
+                Quantity *
+                <input id="inv-qty" type="number" min="0" value="1" required />
+              </label>
+              <label>
+                Low-Stock Alert At
+                <input id="inv-low" type="number" min="0" value="5" />
+              </label>
+              <label>
+                Cost Price (₦)
+                <input id="inv-cost" type="number" min="0" step="any" placeholder="0" />
+              </label>
+              <label class="full-width">
+                Selling Price (₦)
+                <input id="inv-sell" type="number" min="0" step="any" placeholder="0" />
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Save Item</button>
+            </form>
+          </div>
+
+          <div class="card accent-orange">
+            <div class="card-header">
+              <h2>Stock List</h2>
+              <span id="inv-valuation-pill" class="pill pill-orange">Value: ₦0</span>
+            </div>
+            <div id="inventory-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: INVOICES -->
+      <section id="tab-invoices" class="tab-panel">
+        <div class="grid-2">
+          <div class="card accent-purple">
+            <div class="card-header">
+              <h2>Create Invoice</h2>
+              <span class="pill pill-purple">VAT 7.5%</span>
+            </div>
+            <form id="invoice-form" class="form-grid">
+              <label>
+                Customer Name *
+                <input id="invc-customer" type="text" placeholder="e.g. Chidi Okafor" required />
+              </label>
+              <label>
+                Customer Phone
+                <input id="invc-phone" type="tel" placeholder="0803..." />
+              </label>
+              <label class="full-width">
+                Item / Service Description *
+                <input id="invc-desc" type="text" placeholder="e.g. Custom tailoring" required />
+              </label>
+              <label>
+                Qty *
+                <input id="invc-qty" type="number" min="1" value="1" required />
+              </label>
+              <label>
+                Unit Price (₦) *
+                <input id="invc-price" type="number" min="1" step="any" placeholder="15000" required />
+              </label>
+              <label>
+                Discount (₦)
+                <input id="invc-discount" type="number" min="0" step="any" value="0" />
+              </label>
+              <label>
+                VAT %
+                <input id="invc-vat" type="number" min="0" step="0.5" value="7.5" />
+              </label>
+              <label class="full-width">
+                Due Date
+                <input id="invc-due" type="date" />
+              </label>
+              <button type="submit" class="btn btn-primary full-width">Generate Invoice</button>
+            </form>
+          </div>
+
+          <div class="card accent-teal">
+            <div class="card-header">
+              <h2>Saved Invoices</h2>
+              <span id="invoices-count-pill" class="pill">0 invoices</span>
+            </div>
+            <div id="invoices-list" class="item-list"></div>
           </div>
         </div>
       </section>

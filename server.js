@@ -151,6 +151,8 @@ async function handleApi(req, res, urlObj) {
         transactions: db.transactions || [],
         jobs: db.jobs || [],
         debts: db.debts || [],
+        inventory: db.inventory || [],
+        invoices: db.invoices || [],
         webhooks: db.webhooks || [],
         webhookLogs: db.webhookLogs || [],
         summaries: {
@@ -360,6 +362,121 @@ async function handleApi(req, res, urlObj) {
       const id = pathname.split('/').pop();
       const db = readDb();
       db.debts = (db.debts || []).filter((d) => d.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { deleted: true, id });
+    }
+
+    // Inventory
+    if (pathname === '/api/inventory' && method === 'GET') {
+      const db = readDb();
+      return sendJson(res, 200, db.inventory || []);
+    }
+
+    if (pathname === '/api/inventory' && method === 'POST') {
+      const body = await parseBody(req);
+      if (!body.name) return sendJson(res, 400, { error: 'Item name is required' });
+      const item = {
+        id: genId('inv'),
+        name: String(body.name).trim(),
+        sku: String(body.sku || '').trim(),
+        quantity: Number(body.quantity || 0),
+        lowStockAt: Number(body.lowStockAt || 5),
+        costPrice: Number(body.costPrice || 0),
+        sellPrice: Number(body.sellPrice || 0),
+        createdAt: new Date().toISOString()
+      };
+      const db = readDb();
+      db.inventory = [item, ...(db.inventory || [])];
+      writeDb(db);
+      return sendJson(res, 201, item);
+    }
+
+    if (pathname.startsWith('/api/inventory/') && method === 'PATCH') {
+      const id = pathname.split('/').pop();
+      const body = await parseBody(req);
+      const db = readDb();
+      const item = (db.inventory || []).find((i) => i.id === id);
+      if (!item) return sendJson(res, 404, { error: 'Item not found' });
+      Object.assign(item, body);
+      writeDb(db);
+      return sendJson(res, 200, item);
+    }
+
+    if (pathname.startsWith('/api/inventory/') && method === 'DELETE') {
+      const id = pathname.split('/').pop();
+      const db = readDb();
+      db.inventory = (db.inventory || []).filter((i) => i.id !== id);
+      writeDb(db);
+      return sendJson(res, 200, { deleted: true, id });
+    }
+
+    // Invoices
+    if (pathname === '/api/invoices' && method === 'GET') {
+      const db = readDb();
+      return sendJson(res, 200, db.invoices || []);
+    }
+
+    if (pathname === '/api/invoices' && method === 'POST') {
+      const body = await parseBody(req);
+      if (!body.customerName || !Array.isArray(body.items) || !body.items.length) {
+        return sendJson(res, 400, { error: 'Customer name and at least one item are required' });
+      }
+      const subtotal = body.items.reduce((s, it) => s + Number(it.qty || 1) * Number(it.price || 0), 0);
+      const discount = Number(body.discount || 0);
+      const vatRate = Number(body.vatRate != null ? body.vatRate : 7.5);
+      const taxable = Math.max(0, subtotal - discount);
+      const vat = Math.round((taxable * vatRate) / 100);
+      const total = taxable + vat;
+      const invoice = {
+        id: genId('invdoc'),
+        invoiceNo: `INV-${Date.now().toString().slice(-6)}`,
+        customerName: String(body.customerName).trim(),
+        customerPhone: formatNgPhone(body.customerPhone || ''),
+        items: body.items,
+        subtotal,
+        discount,
+        vatRate,
+        vat,
+        total,
+        dueDate: body.dueDate || todayStr(),
+        notes: String(body.notes || '').trim(),
+        paidToLedger: false,
+        createdAt: new Date().toISOString()
+      };
+      const db = readDb();
+      db.invoices = [invoice, ...(db.invoices || [])];
+      writeDb(db);
+      return sendJson(res, 201, invoice);
+    }
+
+    const invPayMatch = pathname.match(/^\/api\/invoices\/([^/]+)\/pay$/);
+    if (invPayMatch && method === 'POST') {
+      const id = invPayMatch[1];
+      const db = readDb();
+      const inv = (db.invoices || []).find((i) => i.id === id);
+      if (!inv) return sendJson(res, 404, { error: 'Invoice not found' });
+      if (inv.paidToLedger) return sendJson(res, 400, { error: 'Already recorded in ledger' });
+      inv.paidToLedger = true;
+      const tx = {
+        id: genId('tx'),
+        type: 'income',
+        amount: Number(inv.total || 0),
+        category: 'Invoice',
+        description: `Invoice ${inv.invoiceNo}: ${inv.customerName}`,
+        date: todayStr(),
+        source: 'invoice',
+        createdAt: new Date().toISOString()
+      };
+      db.transactions = [tx, ...(db.transactions || [])];
+      writeDb(db);
+      emitEvent('ledger.created', tx).catch(() => {});
+      return sendJson(res, 200, { invoice: inv, transaction: tx });
+    }
+
+    if (pathname.startsWith('/api/invoices/') && method === 'DELETE') {
+      const id = pathname.split('/').pop();
+      const db = readDb();
+      db.invoices = (db.invoices || []).filter((i) => i.id !== id);
       writeDb(db);
       return sendJson(res, 200, { deleted: true, id });
     }

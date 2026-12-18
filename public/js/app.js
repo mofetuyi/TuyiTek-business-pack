@@ -3,6 +3,8 @@ const state = {
   transactions: [],
   jobs: [],
   debts: [],
+  inventory: [],
+  invoices: [],
   webhooks: [],
   webhookLogs: [],
   summaries: { daily: null, weekly: null },
@@ -15,6 +17,8 @@ const TAB_META = {
   ledger: ['Voice Ledger', 'Record sales and expenses by voice or quick entry'],
   jobs: ['Job Booking', 'Book customer jobs, track due dates, and record payments straight to your ledger'],
   debts: ['Debts', 'Track who owes you and who you owe with quick WhatsApp reminders'],
+  inventory: ['Inventory', 'Track stock levels, retail value, and low-stock alerts'],
+  invoices: ['Invoices', 'Create professional VAT invoices and print or record payments to your ledger'],
   webhooks: ['Admin Panel', 'Hidden developer workspace for webhooks, automation, and nightly backup settings'],
   settings: ['Settings', 'Update your business name, currency symbol, and default contact info']
 };
@@ -167,11 +171,123 @@ function switchTab(tab) {
 function renderAll() {
   document.getElementById('biz-badge').textContent = state.settings.businessName || 'TuyiTek';
   renderSummary();
+  renderHealthAndAlerts();
   renderLedger();
   renderJobs();
   renderDebts();
+  renderInventory();
+  renderInvoices();
   renderWebhooks();
   renderSettings();
+}
+
+function renderHealthAndAlerts() {
+  const pill = document.getElementById('health-score-pill');
+  const body = document.getElementById('health-score-body');
+  const alertsEl = document.getElementById('smart-alerts-list');
+  const alertsPill = document.getElementById('alerts-count-pill');
+  if (!pill || !body || !alertsEl || !alertsPill) return;
+
+  const sum = state.summaries.weekly || state.summaries.daily;
+  let score = 70;
+  const reasons = [];
+  if (sum) {
+    if (sum.financials.revenue > 0) {
+      if (sum.financials.profitMargin >= 30) { score += 18; reasons.push(`Strong ${sum.financials.profitMargin}% profit margin`); }
+      else if (sum.financials.profitMargin >= 10) { score += 8; reasons.push(`Healthy ${sum.financials.profitMargin}% margin`); }
+      else if (sum.financials.profitMargin < 0) { score -= 20; reasons.push('Operating at a net loss this week'); }
+    } else {
+      score -= 10;
+      reasons.push('No revenue recorded in the last 7 days');
+    }
+    if (sum.jobs.overdue > 0) { score -= Math.min(20, sum.jobs.overdue * 8); reasons.push(`${sum.jobs.overdue} overdue job(s)`); }
+    if (sum.debts.payables > sum.debts.receivables && sum.debts.payables > 0) { score -= 10; reasons.push('Payables exceed receivables'); }
+  }
+
+  const lowStock = (state.inventory || []).filter((i) => Number(i.quantity) <= Number(i.lowStockAt || 5));
+  if (lowStock.length > 0) { score -= Math.min(15, lowStock.length * 5); reasons.push(`${lowStock.length} low-stock item(s)`); }
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  pill.className = `pill ${score >= 75 ? 'pill-green' : score >= 45 ? 'pill-orange' : 'pill-red'}`;
+  pill.textContent = `${score} / 100`;
+  body.textContent = reasons.length ? reasons.join(' · ') : 'Everything looks healthy and on track!';
+
+  // Smart Proactive Alerts
+  const alerts = [];
+  (state.jobs || []).forEach((j) => {
+    if (j.status !== 'completed') {
+      const diff = daysUntil(j.collectionDate);
+      if (diff < 0) alerts.push({ level: 'pill-red', text: `Overdue job: ${j.customerName} — ${j.item} (${j.collectionDate})` });
+      else if (diff <= 3) alerts.push({ level: 'pill-orange', text: `Due soon: ${j.customerName} — ${j.item} (${j.collectionDate})` });
+    }
+  });
+  lowStock.forEach((i) => {
+    alerts.push({ level: Number(i.quantity) === 0 ? 'pill-red' : 'pill-orange', text: `${Number(i.quantity) === 0 ? 'Out of stock' : 'Low stock'}: ${i.name} (${i.quantity} left)` });
+  });
+  (state.debts || []).forEach((d) => {
+    if (d.status !== 'paid' && d.dueDate && daysUntil(d.dueDate) < 0) {
+      alerts.push({ level: 'pill-red', text: `Overdue debt: ${d.person} — ${fmtMoney(d.amount)} (${d.dueDate})` });
+    }
+  });
+
+  alertsPill.textContent = `${alerts.length} alert${alerts.length === 1 ? '' : 's'}`;
+  alertsEl.innerHTML = alerts.length
+    ? alerts.map((a) => `<div class="list-item"><div class="list-item-top"><span>${escapeHtml(a.text)}</span><span class="pill ${a.level}">Alert</span></div></div>`).join('')
+    : `<div class="empty-state">No urgent alerts right now.</div>`;
+}
+
+function renderInventory() {
+  const el = document.getElementById('inventory-list');
+  const valPill = document.getElementById('inv-valuation-pill');
+  if (!el) return;
+  const totalVal = (state.inventory || []).reduce((s, i) => s + Number(i.quantity || 0) * Number(i.sellPrice || i.costPrice || 0), 0);
+  if (valPill) valPill.textContent = `Value: ${fmtMoney(totalVal)}`;
+  if (!state.inventory.length) {
+    el.innerHTML = `<div class="empty-state">No inventory items yet.</div>`;
+    return;
+  }
+  el.innerHTML = state.inventory.map((i) => {
+    const isLow = Number(i.quantity) <= Number(i.lowStockAt || 5);
+    return `
+      <div class="list-item">
+        <div class="list-item-top">
+          <span>${escapeHtml(i.name)} ${i.sku ? `<small style="color:var(--muted)">(${escapeHtml(i.sku)})</small>` : ''}</span>
+          <span class="pill ${Number(i.quantity) === 0 ? 'pill-red' : isLow ? 'pill-orange' : 'pill-green'}">${i.quantity} in stock</span>
+        </div>
+        <div class="list-item-meta">Cost: ${fmtMoney(i.costPrice)} · Sell: ${fmtMoney(i.sellPrice)} · Low alert ≤ ${i.lowStockAt}</div>
+        <div class="list-item-actions">
+          <button class="btn btn-secondary btn-sm" data-inv-delta="${i.id}" data-delta="-1">-1</button>
+          <button class="btn btn-secondary btn-sm" data-inv-delta="${i.id}" data-delta="1">+1</button>
+          <button class="btn btn-danger btn-sm" data-del-inv="${i.id}">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderInvoices() {
+  const el = document.getElementById('invoices-list');
+  const countPill = document.getElementById('invoices-count-pill');
+  if (!el) return;
+  if (countPill) countPill.textContent = `${state.invoices.length} invoice${state.invoices.length === 1 ? '' : 's'}`;
+  if (!state.invoices.length) {
+    el.innerHTML = `<div class="empty-state">No invoices generated yet.</div>`;
+    return;
+  }
+  el.innerHTML = state.invoices.map((inv) => `
+    <div class="list-item">
+      <div class="list-item-top">
+        <span>${escapeHtml(inv.invoiceNo)} — ${escapeHtml(inv.customerName)}</span>
+        <strong>${fmtMoney(inv.total)}</strong>
+      </div>
+      <div class="list-item-meta">Subtotal: ${fmtMoney(inv.subtotal)} · Discount: ${fmtMoney(inv.discount)} · VAT (${inv.vatRate}%): ${fmtMoney(inv.vat)} · Due: ${escapeHtml(inv.dueDate)}</div>
+      <div class="list-item-actions">
+        ${!inv.paidToLedger ? `<button class="btn btn-primary btn-sm" data-pay-inv="${inv.id}">Record Payment</button>` : `<span class="pill pill-green">Paid ✓</span>`}
+        <button class="btn btn-secondary btn-sm" data-print-inv="${inv.id}">Print / PDF</button>
+        <button class="btn btn-danger btn-sm" data-del-invdoc="${inv.id}">Delete</button>
+      </div>
+    </div>
+  `).join('');
 }
 
 function renderSummary() {
@@ -744,6 +860,63 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Inventory form
+  const invForm = document.getElementById('inventory-form');
+  if (invForm) {
+    invForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/inventory', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('inv-name').value,
+            sku: document.getElementById('inv-sku').value,
+            quantity: Number(document.getElementById('inv-qty').value || 0),
+            lowStockAt: Number(document.getElementById('inv-low').value || 5),
+            costPrice: Number(document.getElementById('inv-cost').value || 0),
+            sellPrice: Number(document.getElementById('inv-sell').value || 0)
+          })
+        });
+        e.target.reset();
+        await refreshAll();
+        showToast('Inventory item saved!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  }
+
+  // Invoice form
+  const invcForm = document.getElementById('invoice-form');
+  if (invcForm) {
+    invcForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/invoices', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerName: document.getElementById('invc-customer').value,
+            customerPhone: document.getElementById('invc-phone').value,
+            items: [{
+              description: document.getElementById('invc-desc').value,
+              qty: Number(document.getElementById('invc-qty').value || 1),
+              price: Number(document.getElementById('invc-price').value || 0)
+            }],
+            discount: Number(document.getElementById('invc-discount').value || 0),
+            vatRate: Number(document.getElementById('invc-vat').value || 7.5),
+            dueDate: document.getElementById('invc-due').value || today
+          })
+        });
+        e.target.reset();
+        document.getElementById('invc-vat').value = 7.5;
+        await refreshAll();
+        showToast('Invoice generated!');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  }
+
   // Delegated list actions
   document.body.addEventListener('click', async (e) => {
     const t = e.target;
@@ -782,6 +955,30 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (t.dataset.delWh) {
         await api(`/api/webhooks/${t.dataset.delWh}`, { method: 'DELETE' });
         await refreshAll();
+      } else if (t.dataset.invDelta) {
+        const item = state.inventory.find((i) => i.id === t.dataset.invDelta);
+        if (item) {
+          const nextQty = Math.max(0, Number(item.quantity || 0) + Number(t.dataset.delta || 0));
+          await api(`/api/inventory/${item.id}`, { method: 'PATCH', body: JSON.stringify({ quantity: nextQty }) });
+          await refreshAll();
+        }
+      } else if (t.dataset.delInv) {
+        await api(`/api/inventory/${t.dataset.delInv}`, { method: 'DELETE' });
+        await refreshAll();
+      } else if (t.dataset.payInv) {
+        await api(`/api/invoices/${t.dataset.payInv}/pay`, { method: 'POST' });
+        await refreshAll();
+        showToast('Invoice payment recorded in ledger!');
+      } else if (t.dataset.delInvdoc) {
+        await api(`/api/invoices/${t.dataset.delInvdoc}`, { method: 'DELETE' });
+        await refreshAll();
+      } else if (t.dataset.printInv) {
+        const inv = state.invoices.find((i) => i.id === t.dataset.printInv);
+        if (inv) {
+          const w = window.open('', '_blank', 'width=720,height=640');
+          w.document.write(`<html><head><title>${escapeHtml(inv.invoiceNo)}</title><style>body{font-family:Arial,sans-serif;padding:32px;color:#132a2e}table{width:100%;border-collapse:collapse;margin:20px 0}th,td{border:1px solid #d4e8e5;padding:10px;text-align:left}.tot{text-align:right;font-size:18px;font-weight:bold}</style></head><body><h2>${escapeHtml(state.settings.businessName || 'TuyiTek Business Pack')}</h2><p><strong>Invoice:</strong> ${escapeHtml(inv.invoiceNo)}<br><strong>Customer:</strong> ${escapeHtml(inv.customerName)} (${escapeHtml(inv.customerPhone)})<br><strong>Due Date:</strong> ${escapeHtml(inv.dueDate)}</p><table><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Line Total</th></tr>${inv.items.map((it) => `<tr><td>${escapeHtml(it.description)}</td><td>${it.qty}</td><td>${fmtMoney(it.price)}</td><td>${fmtMoney(it.qty * it.price)}</td></tr>`).join('')}</table><p class="tot">Subtotal: ${fmtMoney(inv.subtotal)}<br>Discount: ${fmtMoney(inv.discount)}<br>VAT (${inv.vatRate}%): ${fmtMoney(inv.vat)}<br>Total: ${fmtMoney(inv.total)}</p><script>window.print();</script></body></html>`);
+          w.document.close();
+        }
       }
     } catch (err) {
       showToast(err.message);
