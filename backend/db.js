@@ -29,138 +29,24 @@ function addDaysStr(days) {
 }
 
 function getDefaultData() {
-  const today = todayStr();
   return {
     settings: {
-      businessName: 'TuyiTek Workshop & Store',
+      businessName: 'TuyiTek Business Pack',
       currency: 'NGN',
       currencySymbol: '₦',
       ownerEmail: '',
-      workerPhone: '+2348030000000'
-    },
-    transactions: [
-      {
-        id: genId('tx'),
-        type: 'income',
-        amount: 45000,
-        category: 'Service',
-        description: 'Ankara gown tailoring deposit',
-        date: today,
-        source: 'job',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: genId('tx'),
-        type: 'income',
-        amount: 28000,
-        category: 'Sales',
-        description: 'Walk-in fabric & accessories sale',
-        date: today,
-        source: 'voice',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: genId('tx'),
-        type: 'expense',
-        amount: 12000,
-        category: 'Materials',
-        description: 'Thread, zippers & lining purchase',
-        date: today,
-        source: 'manual',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: genId('tx'),
-        type: 'income',
-        amount: 65000,
-        category: 'Service',
-        description: 'Dining table varnish & repair',
-        date: addDaysStr(-2),
-        source: 'job',
-        createdAt: new Date(Date.now() - 2 * 86400000).toISOString()
-      },
-      {
-        id: genId('tx'),
-        type: 'expense',
-        amount: 18500,
-        category: 'Fuel / Power',
-        description: 'Generator fuel for workshop',
-        date: addDaysStr(-3),
-        source: 'manual',
-        createdAt: new Date(Date.now() - 3 * 86400000).toISOString()
-      }
-    ],
-    jobs: [
-      {
-        id: genId('job'),
-        customerName: 'Amina Bello',
-        customerPhone: '+2348031234567',
-        workerPhone: '+2348030000000',
-        item: 'Ankara 3-piece outfit',
-        details: 'Slim fit, gold trim on cuffs',
-        collectionDate: addDaysStr(2),
-        notifyEmail: 'amina@example.com',
-        businessName: 'TuyiTek Workshop & Store',
-        price: 45000,
-        paidToLedger: true,
-        status: 'in_progress',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: genId('job'),
-        customerName: 'Chidi Okafor',
-        customerPhone: '+2348098765432',
-        workerPhone: '+2348030000000',
-        item: 'Toyota Camry brake pad service',
-        details: 'Front & rear pads replacement + check rotors',
-        collectionDate: addDaysStr(1),
-        notifyEmail: 'chidi@example.com',
-        businessName: 'TuyiTek Workshop & Store',
-        price: 38000,
-        paidToLedger: false,
-        status: 'ready',
-        createdAt: new Date().toISOString()
-      },
-      {
-        id: genId('job'),
-        customerName: 'Tunde Adeyemi',
-        customerPhone: '+2348055551212',
-        workerPhone: '+2348030000000',
-        item: 'Wooden dining chair repair',
-        details: 'Re-glue two legs and polish',
-        collectionDate: addDaysStr(5),
-        notifyEmail: '',
-        businessName: 'TuyiTek Workshop & Store',
-        price: 22000,
-        paidToLedger: false,
-        status: 'pending',
-        createdAt: new Date().toISOString()
-      }
-    ],
-    debts: [
-      {
-        id: genId('debt'),
-        type: 'receivable',
-        person: 'Kemi Yusuf',
-        phone: '+2348022223344',
-        amount: 15000,
-        note: 'Balance for custom blouse',
-        dueDate: addDaysStr(3),
-        status: 'open',
-        createdAt: new Date().toISOString()
-      }
-    ],
-    webhooks: [
-      {
-        id: genId('wh'),
-        name: 'Automation Endpoint (Zapier / n8n / Make)',
-        url: '',
-        secret: '',
-        events: ['job.created', 'ledger.created', 'summary.daily', 'summary.weekly'],
+      workerPhone: '',
+      backup: {
         enabled: false,
-        createdAt: new Date().toISOString()
+        sheetWebhookUrl: '',
+        time: '23:00',
+        lastRun: null
       }
-    ],
+    },
+    transactions: [],
+    jobs: [],
+    debts: [],
+    webhooks: [],
     webhookLogs: []
   };
 }
