@@ -1,10 +1,11 @@
-const CACHE_NAME = 'tuyitek-business-pack-v2';
+const CACHE_NAME = 'tuyitek-business-pack-v3';
 const ASSETS = [
   '/',
   '/index.html',
   '/css/styles.css',
   '/js/app.js',
-  '/manifest.json'
+  '/manifest.json',
+  '/logo.jpg'
 ];
 
 self.addEventListener('install', (event) => {
