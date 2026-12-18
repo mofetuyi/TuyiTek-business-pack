@@ -55,14 +55,23 @@ function getAuthHeaders() {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+const ADMIN_EMAIL = 'osanyintuyimofeoluwa@gmail.com';
+
+function isCurrentUserAdmin() {
+  const user = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
+  return Boolean(user && (user.isAdmin || String(user.email || '').trim().toLowerCase() === ADMIN_EMAIL));
+}
+
 function showAuthScreen(show) {
   const el = document.getElementById('auth-screen');
   if (el) el.style.display = show ? 'flex' : 'none';
   const logoutBtn = document.getElementById('logout-btn');
   const userBadge = document.getElementById('user-badge');
+  const adminNavBtn = document.getElementById('admin-nav-btn');
   const user = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
   if (logoutBtn) logoutBtn.style.display = !show && user ? 'inline-flex' : 'none';
   if (userBadge) userBadge.textContent = user ? `${user.name} (${user.email})` : '';
+  if (adminNavBtn) adminNavBtn.style.display = !show && isCurrentUserAdmin() ? 'flex' : 'none';
 }
 
 const VOICE_LANG_MAP = {

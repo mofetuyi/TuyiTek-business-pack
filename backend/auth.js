@@ -16,6 +16,8 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(hash, keyBuf);
 }
 
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'osanyintuyimofeoluwa@gmail.com').trim().toLowerCase();
+
 function publicUser(u) {
   if (!u) return null;
   return {
@@ -23,6 +25,7 @@ function publicUser(u) {
     name: u.name,
     email: u.email,
     businessName: u.businessName,
+    isAdmin: String(u.email || '').trim().toLowerCase() === ADMIN_EMAIL,
     createdAt: u.createdAt
   };
 }
